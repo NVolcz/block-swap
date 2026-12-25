@@ -101,6 +101,27 @@ describe("combos and chains", () => {
   });
 });
 
+describe("sounds", () => {
+  it("pops the blocks of a match one after another, rising in pitch", () => {
+    const board = boardFrom("001012");
+    board.swap(2, 0);
+    run(board, 100);
+    expect(board.takeSounds()).toEqual([
+      { name: "swap", semitones: 0 },
+      { name: "pop", semitones: 0 },
+      { name: "pop", semitones: 1 },
+      { name: "pop", semitones: 2 },
+    ]);
+  });
+
+  it("thuds once when garbage lands", () => {
+    const board = boardFrom("1.....");
+    board.receiveGarbage({ width: 6, height: 2 });
+    run(board, 100);
+    expect(board.takeSounds()).toEqual([{ name: "thud", semitones: 0 }]);
+  });
+});
+
 describe("garbage", () => {
   it("lands on the stack after a warning", () => {
     const board = boardFrom("1.....");

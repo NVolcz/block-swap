@@ -28,6 +28,16 @@ tab or window and keep both visible.
 `bun run format`, `bun run lint`, `bun run check` and `bun run test` run the
 checks that CI runs.
 
+## Music
+
+The music and sound effects are written as [Sonic Pi](https://sonic-pi.net) code
+in [`music`](music). After changing a piece, render it by name, for example with
+`ruby music/render.rb title`. This needs:
+
+- ffmpeg and SuperCollider: `apt install supercollider-server sc3-plugins-server`
+- the Sonic Pi source code, for its synths, in `~/git/sonic-pi` or
+  `SONIC_PI_ROOT`
+
 ## Hosting
 
 Set the repository's Pages source to **GitHub Actions**. Every push to `main`

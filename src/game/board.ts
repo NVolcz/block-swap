@@ -65,6 +65,9 @@ export type Popup = {
   age: number;
 };
 
+/** `semitones` raises the pitch, for blocks that pop later in a clear or chain. */
+export type BoardSound = { name: "swap" | "pop" | "thud"; semitones: number };
+
 /** Everything needed to draw a board. Plain JSON, so it can be sent to the opponent. */
 export type BoardView = {
   panels: { x: number; y: number; panel: Panel }[];
@@ -103,6 +106,7 @@ export class Board {
   private incoming: (GarbageSize & { ticksLeft: number })[] = [];
   private attacks: GarbageSize[] = [];
   private popups: Popup[] = [];
+  private sounds: BoardSound[] = [];
 
   /** `rows` lists the starting colors from the bottom row up. */
   constructor(seed: number, rows?: (Color | null)[][]) {
@@ -130,6 +134,7 @@ export class Board {
       return;
     }
 
+    this.sounds.push({ name: "swap", semitones: 0 });
     this.setCell(x, y, right);
     this.setCell(x + 1, y, left);
     if (left?.kind === "panel") {
@@ -161,6 +166,11 @@ export class Board {
   /** Returns the garbage earned since the last call. */
   takeAttacks(): GarbageSize[] {
     return this.attacks.splice(0);
+  }
+
+  /** Returns what happened since the last call that should be heard. */
+  takeSounds(): BoardSound[] {
+    return this.sounds.splice(0);
   }
 
   /** The panel in a cell, if it is at rest and can be picked up. */
@@ -280,7 +290,11 @@ export class Board {
     const { state } = panel;
     switch (state.type) {
       case "matched":
-        if (++state.age >= state.clearAt) {
+        state.age++;
+        if (state.age === state.popAt) {
+          this.sounds.push({ name: "pop", semitones: this.popPitch(state) });
+        }
+        if (state.age >= state.clearAt) {
           this.setCell(x, y, null);
           this.markChainAbove(x, y);
         }
@@ -316,6 +330,12 @@ export class Board {
     }
   }
 
+  /** One step up per popped block, and more for every link in the chain. */
+  private popPitch({ popAt }: { popAt: number }): number {
+    const blocksPopped = (popAt - FLASH_TICKS) / POP_TICKS - 1;
+    return Math.min(blocksPopped + 3 * (this.chainLength - 1), 24);
+  }
+
   private markChainAbove(x: number, y: number): void {
     for (let above = y + 1; above < TOTAL_ROWS; above++) {
       const cell = this.cellAt(x, above);
@@ -339,6 +359,9 @@ export class Board {
       y === 0 ||
       this.cells[y - 1]!.slice(x, x + width).some((cell) => cell !== null);
     if (isSupported) {
+      if (state.type === "falling") {
+        this.sounds.push({ name: "thud", semitones: 0 });
+      }
       garbage.state = IDLE;
       return;
     }

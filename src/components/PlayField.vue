@@ -15,8 +15,10 @@ import {
 } from "../game/board.ts";
 import { KeyboardInput } from "../input/keyboard.ts";
 import { PointerInput } from "../input/pointer.ts";
+import { playMusic, playSound, setDanger } from "../audio/audio.ts";
 import BoardCanvas from "./BoardCanvas.vue";
 import HudPlate from "./HudPlate.vue";
+import MuteButton from "./MuteButton.vue";
 
 const props = defineProps<{
   seed: number;
@@ -67,7 +69,14 @@ function isRunning(): boolean {
 
 function tick(): void {
   if (countdownTicks.value > 0) {
+    if (countdownTicks.value % TICKS_PER_SECOND === 0) {
+      playSound("countdown");
+    }
     countdownTicks.value--;
+    if (countdownTicks.value === 0) {
+      playSound("go");
+      playMusic("match");
+    }
     return;
   }
   keyboard.tick();
@@ -76,6 +85,9 @@ function tick(): void {
     board.raise();
   }
   board.tick();
+  for (const { name, semitones } of board.takeSounds()) {
+    playSound(name, semitones);
+  }
 
   for (const garbage of board.takeAttacks()) {
     emit("attack", garbage);
@@ -84,8 +96,14 @@ function tick(): void {
     emit("board", board.view());
   }
   if (board.lost) {
+    finish("lose");
     emit("lost");
   }
+}
+
+function finish(jingle: "win" | "lose"): void {
+  playMusic(undefined);
+  playSound(jingle);
 }
 
 function onFrame(time: number): void {
@@ -102,6 +120,7 @@ function onFrame(time: number): void {
   ownCanvas.value?.draw(view);
   seconds.value = Math.floor(view.elapsedTicks / TICKS_PER_SECOND);
   level.value = view.level;
+  setDanger(view.inDanger);
   frame = requestAnimationFrame(onFrame);
 }
 
@@ -124,7 +143,17 @@ watch(
   (view) => view && opponentCanvas.value?.draw(view),
 );
 
+watch(
+  () => props.stopped,
+  (isStopped) => {
+    if (isStopped && !board.lost) {
+      finish("win");
+    }
+  },
+);
+
 onMounted(() => {
+  playMusic(undefined);
   // A focused button would otherwise react to the swap keys.
   (document.activeElement as HTMLElement | null)?.blur();
   addEventListener("keydown", onKeyDown);
@@ -133,6 +162,7 @@ onMounted(() => {
   frame = requestAnimationFrame(onFrame);
 });
 onUnmounted(() => {
+  playMusic("title");
   removeEventListener("keydown", onKeyDown);
   removeEventListener("keyup", onKeyUp);
   removeEventListener("blur", onBlur);
@@ -205,8 +235,9 @@ defineExpose({
         <dt class="text-amber-300">Mouse</dt>
         <dd>Drag</dd>
       </dl>
+      <MuteButton class="mt-auto md:mt-0" />
       <button
-        class="button button-blue mt-auto px-1 py-3 text-[10px] md:mt-0"
+        class="button button-blue px-1 py-3 text-[10px]"
         @click="emit('leave')"
       >
         Leave
