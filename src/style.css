@@ -1,0 +1,149 @@
+@import "tailwindcss";
+@import "@fontsource/press-start-2p/latin-400.css";
+@import "@fontsource/pixelify-sans/latin-400.css";
+@import "@fontsource/pixelify-sans/latin-700.css";
+
+@theme {
+  --font-sans: "Pixelify Sans", system-ui, sans-serif;
+  --font-arcade: "Press Start 2P", monospace;
+  --color-ink: #0b0820;
+  --color-plate: #14125a;
+  --animate-hop: hop 1.1s steps(6) infinite;
+
+  @keyframes hop {
+    0%,
+    45%,
+    100% {
+      transform: translateY(0);
+    }
+    20% {
+      transform: translateY(-35%);
+    }
+  }
+}
+
+@layer base {
+  html,
+  body,
+  #app {
+    height: 100%;
+  }
+
+  body {
+    @apply text-ink font-sans;
+    background: #4a4fc4 url("./assets/argyle.svg") 0 0 / 128px;
+    overscroll-behavior: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    body {
+      animation: drift 14s linear infinite;
+    }
+
+    @keyframes drift {
+      to {
+        background-position: 128px 128px;
+      }
+    }
+  }
+}
+
+@layer components {
+  /*
+   * A bevelled border with notched pixel corners, drawn outside the element.
+   * The first group of shadows is the inner ring, the second the dark outline.
+   */
+  .frame {
+    --light: #a4e6ff;
+    --mid: #3c8cf4;
+    --dark: #14286e;
+    --px: 3px;
+    box-shadow:
+      0 calc(-1 * var(--px)) var(--light),
+      calc(-1 * var(--px)) 0 var(--light),
+      0 var(--px) var(--mid),
+      var(--px) 0 var(--mid),
+      0 calc(-2 * var(--px)) var(--dark),
+      calc(-2 * var(--px)) 0 var(--dark),
+      0 calc(2 * var(--px)) var(--dark),
+      calc(2 * var(--px)) 0 var(--dark),
+      var(--px) var(--px) var(--dark),
+      calc(-1 * var(--px)) var(--px) var(--dark),
+      var(--px) calc(-1 * var(--px)) var(--dark),
+      calc(-1 * var(--px)) calc(-1 * var(--px)) var(--dark),
+      0 calc(4 * var(--px)) rgb(11 8 32 / 0.35);
+  }
+
+  .frame-pink {
+    --light: #ffc0e4;
+    --mid: #f0489c;
+    --dark: #6e1048;
+  }
+
+  .button {
+    @apply font-arcade cursor-pointer px-5 py-4 text-xs text-white uppercase select-none;
+    --light: #ffc0e4;
+    --mid: #8c1050;
+    --dark: #0b0820;
+    --px: 3px;
+    background: #c81e6a;
+    text-shadow: 0 2px #5e0a38;
+    box-shadow:
+      inset 0 var(--px) var(--light),
+      inset 0 calc(-1 * var(--px)) var(--mid),
+      0 calc(-1 * var(--px)) var(--dark),
+      calc(-1 * var(--px)) 0 var(--dark),
+      0 var(--px) var(--dark),
+      var(--px) 0 var(--dark),
+      0 calc(2 * var(--px)) rgb(11 8 32 / 0.4);
+
+    &:hover {
+      background: #dc2e7c;
+    }
+
+    &:active:not(:disabled) {
+      transform: translateY(2px);
+      background: #a81458;
+    }
+
+    &:focus-visible {
+      outline: 3px solid #ffffff;
+      outline-offset: 5px;
+    }
+
+    &:disabled {
+      --light: #b0a8d8;
+      --mid: #443a78;
+      cursor: default;
+      background: #5c5296;
+      text-shadow: none;
+    }
+  }
+
+  .button-blue {
+    --light: #a4e6ff;
+    --mid: #14307c;
+    background: #2456c8;
+    text-shadow: 0 2px #0e1e5c;
+
+    &:hover {
+      background: #3068dc;
+    }
+
+    &:active:not(:disabled) {
+      background: #1c48b0;
+    }
+  }
+
+  /* Large lettering with a sheen and a thick outline. */
+  .arcade-title {
+    @apply font-arcade uppercase;
+    background: linear-gradient(#ffffff 25%, #ffe45c 45%, #ff9a2e 80%);
+    background-clip: text;
+    color: transparent;
+    filter: drop-shadow(3px 0 #5e0a48) drop-shadow(-3px 0 #5e0a48)
+      drop-shadow(0 3px #5e0a48) drop-shadow(0 -3px #5e0a48)
+      drop-shadow(0 4px #0b0820);
+  }
+}
