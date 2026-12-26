@@ -43,7 +43,7 @@ onUnmounted(() => removeEventListener("hashchange", onHashChange));
     <GameLogo />
     <div class="grid w-full max-w-xs gap-5">
       <button class="button" @click="open(createRoomCode())">
-        Play with a friend
+        Play with friends
       </button>
       <button class="button button-blue" @click="open('practice')">
         Practice

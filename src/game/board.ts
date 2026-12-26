@@ -68,7 +68,7 @@ export type Popup = {
 /** `semitones` raises the pitch, for blocks that pop later in a clear or chain. */
 export type BoardSound = { name: "swap" | "pop" | "thud"; semitones: number };
 
-/** Everything needed to draw a board. Plain JSON, so it can be sent to the opponent. */
+/** Everything needed to draw a board. Plain JSON, so it can be sent to the opponents. */
 export type BoardView = {
   panels: { x: number; y: number; panel: Panel }[];
   garbage: Garbage[];
@@ -93,7 +93,7 @@ export class Board {
 
   private readonly cells: Cell[][];
   private readonly rowRandom: Random;
-  /** Separate from `rowRandom` so both players keep getting the same rows. */
+  /** Separate from `rowRandom` so all players keep getting the same rows. */
   private readonly garbageRandom: Random;
   private nextRow: Color[];
   private nextId = 0;

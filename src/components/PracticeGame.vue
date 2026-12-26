@@ -18,7 +18,7 @@ function restart(): void {
     :key="seed"
     :seed="seed"
     :stopped="false"
-    :online="false"
+    :opponents="[]"
     @lost="isLost = true"
     @leave="emit('leave')"
   >

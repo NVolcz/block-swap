@@ -1,13 +1,15 @@
 # Block Swap
 
-A two-player block-swapping puzzle game for phones and computers. The players'
+A block-swapping puzzle game for 2 to 12 players on phones and computers. The players'
 browsers connect directly to each other, so it only needs static hosting.
 
 ## How to play
 
 Swap blocks sideways to line up three or more of the same color. Clearing four
-or more at once, or setting off a chain, drops garbage on your opponent. Match
-blocks next to garbage to break it. You lose when your stack stays at the top.
+or more at once, or setting off a chain, drops garbage on an opponent. With
+several opponents, your attacks take turns between them. Match blocks next to
+garbage to break it. You are out when your stack stays at the top, and the last
+player standing wins.
 
 |       | Keyboard      | Touch or mouse        |
 | ----- | ------------- | --------------------- |
@@ -22,8 +24,8 @@ bun run dev
 ```
 
 Online play needs HTTPS or `localhost`, because browsers only allow the
-encryption it uses there. To test two players, open the invite link in a second
-tab or window and keep both visible.
+encryption it uses there. To test several players, open the invite link in
+more windows and keep them all visible.
 
 `bun run format`, `bun run lint`, `bun run check` and `bun run test` run the
 checks that CI runs.
@@ -48,6 +50,8 @@ is then checked and deployed.
 - [`src/game/board.ts`](src/game/board.ts) holds all game rules and advances 60
   times per second.
 - Each player runs only their own board, and sends garbage and pictures of the
-  board to the opponent. Latency never affects your own controls.
+  board to the others. Latency never affects your own controls.
 - [Trystero](https://github.com/dmotz/trystero) uses public Nostr relays to
   introduce the players. The game itself doesn't pass through them.
+- Every player is connected to all others. The one with the lowest id starts the
+  match when everyone in the room is ready.

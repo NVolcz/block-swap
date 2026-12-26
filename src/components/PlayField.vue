@@ -13,20 +13,22 @@ import {
   type GarbageSize,
   TICKS_PER_SECOND,
 } from "../game/board.ts";
+import type { Opponent } from "../game/match.ts";
 import { KeyboardInput } from "../input/keyboard.ts";
 import { PointerInput } from "../input/pointer.ts";
 import { playMusic, playSound, setDanger } from "../audio/audio.ts";
 import BoardCanvas from "./BoardCanvas.vue";
 import HudPlate from "./HudPlate.vue";
 import MuteButton from "./MuteButton.vue";
+import OpponentBoard from "./OpponentBoard.vue";
+import OpponentGrid from "./OpponentGrid.vue";
 
 const props = defineProps<{
   seed: number;
-  /** Stops the board, for example because the opponent lost. */
+  /** Stops the board, for example because all opponents lost. */
   stopped: boolean;
-  /** Left out when playing alone. */
-  opponentBoard?: BoardView | undefined;
-  online: boolean;
+  /** Empty when playing alone. */
+  opponents: Opponent[];
 }>();
 const emit = defineEmits<{
   attack: [garbage: GarbageSize];
@@ -36,16 +38,16 @@ const emit = defineEmits<{
 }>();
 
 const COUNTDOWN_TICKS = 3 * TICKS_PER_SECOND;
-const TICKS_PER_BOARD_UPDATE = 3;
 const TICK_MS = 1000 / TICKS_PER_SECOND;
 /** After a longer pause, such as a hidden tab, the game continues where it was. */
 const MAX_CATCH_UP_MS = 250;
 
+/** Small boards look fine with fewer updates, which saves a lot of traffic. */
+const ticksPerBoardUpdate = props.opponents.length > 3 ? 6 : 3;
 const board = new Board(props.seed);
 const keyboard = new KeyboardInput(board);
 const pointer = new PointerInput(board);
 const ownCanvas = useTemplateRef("ownCanvas");
-const opponentCanvas = useTemplateRef("opponentCanvas");
 const countdownTicks = ref(COUNTDOWN_TICKS);
 const countdown = computed(() =>
   Math.ceil(countdownTicks.value / TICKS_PER_SECOND),
@@ -92,7 +94,7 @@ function tick(): void {
   for (const garbage of board.takeAttacks()) {
     emit("attack", garbage);
   }
-  if (board.lost || ticks++ % TICKS_PER_BOARD_UPDATE === 0) {
+  if (board.lost || ticks++ % ticksPerBoardUpdate === 0) {
     emit("board", board.view());
   }
   if (board.lost) {
@@ -139,11 +141,6 @@ function onBlur(): void {
 }
 
 watch(
-  () => props.opponentBoard,
-  (view) => view && opponentCanvas.value?.draw(view),
-);
-
-watch(
   () => props.stopped,
   (isStopped) => {
     if (isStopped && !board.lost) {
@@ -177,7 +174,10 @@ defineExpose({
 <template>
   <main
     class="play-field grid h-full content-center justify-center gap-x-5 gap-y-4 p-3 md:gap-x-9"
-    :class="{ 'is-online': online }"
+    :class="{
+      'is-duel': opponents.length === 1,
+      'is-crowd': opponents.length > 1,
+    }"
   >
     <div class="own relative self-start">
       <BoardCanvas
@@ -205,17 +205,20 @@ defineExpose({
       </div>
     </div>
 
-    <div v-if="online" class="opponent">
-      <BoardCanvas
-        ref="opponentCanvas"
-        side="opponent"
-        aria-label="Opponent's board"
-      />
-    </div>
+    <OpponentBoard
+      v-if="opponents.length === 1"
+      :opponent="opponents[0]!"
+      class="opponents mb-3 md:mb-0"
+    />
+    <OpponentGrid
+      v-else-if="opponents.length > 1"
+      :opponents="opponents"
+      class="opponents min-h-0"
+    />
 
     <aside class="hud flex flex-col gap-4 md:justify-center md:gap-6">
       <p
-        v-if="online"
+        v-if="opponents.length > 0"
         class="arcade-title hidden text-center text-5xl md:block"
         aria-hidden="true"
       >
@@ -272,33 +275,51 @@ defineExpose({
   grid-template: "own hud" 1fr / var(--board) 4.5rem;
 }
 
-.play-field.is-online {
+.play-field.is-duel {
   grid-template:
-    "own opponent" auto
+    "own opponents" auto
     "own hud" 1fr / var(--board) 4.5rem;
+}
+
+/* The opponents get the space above, which is at least 5.5rem tall. */
+.play-field.is-crowd {
+  --board: min(100vw - 7.5rem, (100dvh - 8.5rem) / 2);
+  grid-template:
+    "opponents opponents" minmax(0, 1fr)
+    "own hud" auto / var(--board) 4.5rem;
 }
 
 .own {
   grid-area: own;
 }
 
-.opponent {
-  grid-area: opponent;
+.opponents {
+  grid-area: opponents;
 }
 
 .hud {
   grid-area: hud;
 }
 
-/* Larger screens: two equal boards with the status between them. */
+/* Larger screens: your board and the opponents with the status between them. */
 @media (width >= 48rem) {
-  .play-field {
+  .play-field,
+  .play-field.is-crowd {
     --board: min((100vw - 17rem) / 2, (100dvh - 3rem) / 2);
+  }
+
+  .play-field {
     grid-template: "own hud" auto / var(--board) 11rem;
   }
 
-  .play-field.is-online {
-    grid-template: "own hud opponent" auto / var(--board) 10rem var(--board);
+  .play-field.is-duel {
+    grid-template: "own hud opponents" auto / var(--board) 10rem var(--board);
+  }
+
+  .play-field.is-crowd {
+    grid-template:
+      "own hud opponents" calc(2 * var(--board))
+      / var(--board) 10rem minmax(0, calc(2.1 * var(--board)));
   }
 }
 </style>
